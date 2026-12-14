@@ -11,8 +11,10 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { SessionDataService } from '@deepseek-ai/dsh-session-data'
 import ToolsService, { type ToolDefinition } from '@deepseek-ai/dsh-tools'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -21,6 +23,17 @@ import {
   type SubagentReviewInput,
 } from '../src/subagent-reviewer.ts'
 import type { SubagentRun, SubagentStartRequest, SubagentStarter } from '../src/subagent-types.ts'
+
+/** In-memory `sessionData` provider: DSH 0.3 projection and approval state live on it. */
+class MemorySessionDataService extends SessionDataService {
+  protected override createData(): Promise<never> {
+    return Promise.reject(new Error('memory session data is built directly by the test'))
+  }
+
+  override open(): Promise<never> {
+    return Promise.reject(new Error('memory session data has no stored sessions'))
+  }
+}
 
 /** Records what the plugin asked for and answers with a scripted result. */
 class FakeSubagents implements SubagentStarter {
@@ -408,6 +421,8 @@ it('rejects a late modern creation after timeout before model work and retains r
 
 it('enforces latest real scoped tools guard through native dispatch without changing parent capabilities', async () => {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt, {})
   await ctx.plugin(ToolsService)
   await ctx.plugin(NativeExecutor)

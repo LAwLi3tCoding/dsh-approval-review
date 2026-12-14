@@ -1,10 +1,10 @@
 # DSH compatibility
 
-The current development target is **DSH 0.2.2-rc.2**, the official npm `next`
-version checked on 2026-11-13 (`latest` was still 0.2.2-rc.1). The DSH
-development dependencies are pinned to that release so tests exercise its actual
-APIs. The development Zod pin follows that host's 4.6.6 version to avoid
-incompatible schema types from a second version.
+The current development target is **DSH 0.3.0-rc.1**, the official npm `next`
+version checked on 2026-12-14 (`latest` was 0.2.2-rc.5, `alpha` was
+0.3.0-alpha.1). The DSH development dependencies are pinned to that release so
+tests exercise its actual APIs. The development Zod pin follows that host's 4.6.6
+version to avoid incompatible schema types from a second version.
 
 Zod is also a required runtime peer at **`^4.4.3`**. The shipped host bundle
 imports it directly, so a development-only declaration is not enough for an
@@ -29,9 +29,37 @@ dependencies only. The plugin does not import them, and its runtime peers are
 unchanged.
 
 The existing older-host peer ranges are retained. The newer clauses admit the
-0.2.1 and 0.2.2 prerelease lines with ordinary npm semantics. Their upper bound
-is `<0.3.0-0`: the host evaluates peers with `includePrerelease: true`, so
-`<0.3.0` alone would also admit unreviewed 0.3.0 alpha and RC builds.
+0.2.1 and 0.2.2 prerelease lines, and the 0.3.0 line is admitted by
+`>=0.3.0-alpha.1 <0.3.1-0`. The upper bound is `<0.3.1-0`: the host evaluates
+peers with `includePrerelease: true`, so `<0.3.1` alone would also admit
+unreviewed 0.3.1 alpha and RC builds. The 0.3.0 clause names its own prerelease
+lower bound so ordinary npm peer resolution, which does not set
+`includePrerelease`, also accepts 0.3.0-alpha.1 and 0.3.0-rc.1.
+
+## DSH 0.3.0 changes reviewed
+
+- `session.eventAt` is still present on `Session` in 0.3.0-alpha.1 and
+  0.3.0-rc.1 (implemented by the new `dsh-session-store` package). It remains
+  deprecated, as in 0.2.2, and the plugin's five reads are unchanged.
+- Session responsibilities were split: `dsh-session` now holds types and log
+  helpers, `dsh-session-store` owns live sessions, and projection state moved
+  into the new `dsh-session-data` service, which `dsh-session-projection` now
+  injects. `sessionProjections.snapshot(session)` still reads a real session and
+  still returns the plugin's `approvalReview` view. `register` returns an
+  awaitable that doubles as the legacy disposer; the plugin ignores the return
+  value, as before.
+- Tools: `tools.guard` and `tools.restrict` are unchanged. The native executor
+  package `dsh-tool-executor-native` was replaced by
+  `dsh-tool-registry-native`; only the test harness used it.
+- Slots and client packages: `slots.register`/`slots.inject` and the client type
+  augmentations still typecheck against 0.3.0-rc.1.
+- Cordis 4.2.0 and schemastery 3.20.0 stay within the `^4.0.2` and `^3.18.2`
+  peers. The Zod peer stays `^4.4.3`, which admits the host's 4.6.6.
+
+The plugin source did not change. Test harnesses did: DSH 0.3 projection reads
+require the session's data view, so the integration stand-in session exposes a
+`readonlyView()` backed by in-memory session data, and the fixtures mount an
+in-memory `sessionData` provider.
 
 ## API changes handled
 
@@ -66,7 +94,7 @@ contains the reviewer policy without inherited prompt text.
 Run `pnpm check` for TypeScript, the full test suite, and the checked-in host and
 client bundles. The integration suite mounts the real approval service,
 session-projection registry, and LLM runtime with a scripted model adapter.
-The peer matrix also rejects 0.3.0 numeric, alpha, beta, RC, and stable versions.
+The peer matrix accepts 0.3.0-alpha.1 and 0.3.0-rc.1 and rejects 0.3.1 and 0.4.0 builds.
 
 Live Jev tests require `TYPESAFE_API_KEY` and are skipped without it. A passing
 local suite does not claim live model-provider or desktop UI testing. The
@@ -76,7 +104,7 @@ release. Restart DSH after installing an updated plugin build.
 `pnpm test:package` additionally builds and packs the plugin, installs it in
 fresh isolated dependency fixtures with no hoisting and strict peer checks,
 and verifies import plus the real host's projection registration/validation.
-It covers 0.2.2-rc.2, 0.2.2-rc.1, 0.2.1-rc.2, and both older-host Zod layouts described above.
+It covers 0.3.0-rc.1, 0.3.0-alpha.1, 0.2.2-rc.2, 0.2.2-rc.1, 0.2.1-rc.2, and both older-host Zod layouts described above. The 0.3.0 hosts build their session through `dsh-session-data` and `dsh-session-store`.
 It needs registry access and pnpm, but runs no dependency install scripts or
 live model calls. Set `PNPM_STORE_DIR` if the default pnpm store is unavailable.
 To reproduce a packaging regression with an existing tarball, run
