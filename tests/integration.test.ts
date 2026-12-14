@@ -14,11 +14,26 @@ import { LlmAdapter, LlmRuntime, ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { ArraySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
+import { buildSessionHeader, checkSessionLog } from '@deepseek-ai/dsh-session'
 import ApprovalService from '@deepseek-ai/dsh-user-approval'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import { apply, Config } from '../src/index.ts'
 import { ReviewRuntime } from '../src/runtime.ts'
 import type { Config as ConfigShape } from '../src/config.ts'
+
+let sessionDataService: SessionDataService
+
+/** In-memory `sessionData` provider: DSH 0.3 projection and approval state live on it. */
+class MemorySessionDataService extends SessionDataService {
+  protected override createData(): Promise<never> {
+    return Promise.reject(new Error('memory session data is built directly by the test'))
+  }
+
+  override open(): Promise<never> {
+    return Promise.reject(new Error('memory session data has no stored sessions'))
+  }
+}
 
 /** A scripted reviewer: answers with a fixed verdict or throws. */
 class ScriptedReviewer extends LlmAdapter {
@@ -56,6 +71,7 @@ function fakeAgent(seed: Array<{ type: string; data?: Record<string, unknown> }>
   { type: 'turn/start', data: { turn: 1 } },
 ]): { agent: Agent; appended: Appended[]; events: Array<{ type: string; data?: Record<string, unknown> }> } {
   const appended: Appended[] = []
+  let data: ArraySessionData | undefined
   const events = seed.map((event, seq) => ({ ...event, seq }))
   const agent = {
     options: { provider: 'test', model: 'test-model' },
@@ -66,6 +82,14 @@ function fakeAgent(seed: Array<{ type: string; data?: Record<string, unknown> }>
       get seq() { return events.length },
       eventAt: (seq: number) => events[seq],
       snapshotEvents: () => [...events],
+      // DSH 0.3 projection reads go through the session's data view.
+      readonlyView: () => {
+        data ??= new ArraySessionData(
+          { ...checkSessionLog('session-1' as never, buildSessionHeader('session-1' as never), undefined, undefined, 'snapshot'), events: events as never },
+          sessionDataService,
+        )
+        return data.readonlyView()
+      },
       append: (type: string, data: Record<string, unknown>) => {
         const event = { type, data, seq: events.length }
         events.push(event)
@@ -84,6 +108,8 @@ async function mounted(overrides: Record<string, unknown> = {}): Promise<{
   config: ConfigShape
 }> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+  sessionDataService = ctx.get('sessionData') as SessionDataService
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(ApprovalService)
   await ctx.plugin(CommandRuntime)
@@ -448,6 +474,8 @@ describe('approval audit trail', () => {
 
   it('delegates instead of crashing when no reviewer route can be resolved', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
+    sessionDataService = ctx.get('sessionData') as SessionDataService
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(ApprovalService)
     await ctx.plugin(CommandRuntime)
@@ -787,6 +815,8 @@ describe('reviewer failure budget', () => {
     // the reviewer cannot run — and with `onReviewerFailure: rejected` the
     // deployment refuses rather than asking.
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
+    sessionDataService = ctx.get('sessionData') as SessionDataService
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(ApprovalService)
     await ctx.plugin(CommandRuntime)

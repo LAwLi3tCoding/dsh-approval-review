@@ -1,8 +1,8 @@
-## DSH 0.2.2 compatibility
+## DSH 0.3.0 compatibility
 
-The source build now targets DSH **0.2.2-rc.2** with actual host API tests, updated
-tool-result handling, and a read-only subagent adapter. DSH 0.3 prereleases are
-explicitly excluded. See [compatibility and verification](docs/dsh-compatibility.md).
+The source build now targets DSH **0.3.0-rc.1**. The DSH peer ranges accept the
+0.3.0 prereleases alongside the existing 0.1 and 0.2 hosts; plugin code is
+unchanged. Unreviewed 0.3.1 and later builds are still excluded. See [compatibility and verification](docs/dsh-compatibility.md).
 Install the updated GitHub build and restart DSH; this change does not publish a
 new npm release.
 
