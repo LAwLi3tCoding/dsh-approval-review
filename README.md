@@ -1,8 +1,9 @@
-## DSH 0.3.0 compatibility
+## DSH 0.4.0 compatibility
 
-The source build now targets DSH **0.3.0-rc.1**. The DSH peer ranges accept the
-0.3.0 prereleases alongside the existing 0.1 and 0.2 hosts; plugin code is
-unchanged. Unreviewed 0.3.1 and later builds are still excluded. See [compatibility and verification](docs/dsh-compatibility.md).
+The source build now targets DSH **0.4.0-alpha.1**. The DSH peer ranges accept
+DSH 0.4.0 prereleases and 0.3.0-rc.5 alongside the existing 0.1, 0.2 and 0.3.0
+hosts; plugin code is unchanged. Unreviewed 0.3.1 and 0.4.1 or later builds are
+still excluded. See [compatibility and verification](docs/dsh-compatibility.md).
 Install the updated GitHub build and restart DSH; this change does not publish a
 new npm release.
 
