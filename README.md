@@ -1,9 +1,11 @@
-## DSH 0.4.0 compatibility
+## DSH 0.4.1 compatibility
 
-The source build now targets DSH **0.4.0-alpha.1**. The DSH peer ranges accept
-DSH 0.4.0 prereleases and 0.3.0-rc.5 alongside the existing 0.1, 0.2 and 0.3.0
-hosts; plugin code is unchanged. Unreviewed 0.3.1 and 0.4.1 or later builds are
-still excluded. See [compatibility and verification](docs/dsh-compatibility.md).
+The source build now targets DSH **0.4.1-alpha.1**. The DSH peer ranges add the
+0.4.1 line (prereleases included) to the existing 0.1, 0.2, 0.3.0 and 0.4.0
+hosts. The only code change moves the plugin's `MessageSourceMap` augmentation
+to `@deepseek-ai/dsh-llm/types`, where the interface now merges reliably; runtime
+behaviour is unchanged. Unreviewed 0.3.1 and 0.4.2 or later builds are still
+excluded. See [compatibility and verification](docs/dsh-compatibility.md).
 Install the updated GitHub build and restart DSH; this change does not publish a
 new npm release.
 

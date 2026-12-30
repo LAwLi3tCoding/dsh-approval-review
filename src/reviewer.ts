@@ -18,7 +18,7 @@ import { RISK_LEVELS } from './review-types.ts'
 
 // DSH 0.2 owns message provenance through an extensible producer vocabulary.
 // Declare our source instead of relying on the removed catch-all `plugin` kind.
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'approval-review': { kind: 'approval-review' }
   }
